@@ -275,7 +275,7 @@ export default function Empleados() {
             </div>
 
             <div className="input-group">
-              <label>Tarifa Hora Normal (COP)</label>
+              <label>Tarifa Hora Normal</label>
               <input
                 className="modern-input"
                 type="text"
@@ -287,7 +287,7 @@ export default function Empleados() {
             </div>
 
             <div className="input-group">
-              <label>Tarifa Hora Extra / Sabatino (COP)</label>
+              <label>Tarifa Hora Extra</label>
               <input
                 className="modern-input"
                 type="text"

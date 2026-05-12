@@ -59,6 +59,14 @@ export default function RegistrosTiempo() {
       maximumFractionDigits: 0,
     }).format(value);
 
+  const formatHorasTexto = (horasDecimales) => {
+    if (!horasDecimales) return '0:00h';
+    const num = Number(horasDecimales);
+    const horas = Math.floor(num);
+    const minutos = Math.round((num - horas) * 60);
+    return `${horas}:${minutos.toString().padStart(2, '0')}h`;
+  };
+
   return (
     <div className="glass-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', marginBottom: '24px' }}>
@@ -100,8 +108,8 @@ export default function RegistrosTiempo() {
                 <th>Estado</th>
                 <th>Entrada</th>
                 <th>Salida</th>
-                <th>Normales</th>
-                <th>Extras</th>
+                <th>H.Normales</th>
+                <th>H.Extras</th>
                 <th>Total Ganado</th>
               </tr>
             </thead>
@@ -119,15 +127,15 @@ export default function RegistrosTiempo() {
                   <td>{formatearFecha(reg.hora_entrada)}</td>
                   <td>{formatearFecha(reg.hora_salida)}</td>
                   <td>
-                    {reg.horas_normales ? (
-                      <span className="currency-cell">{Number(reg.horas_normales).toFixed(1)}h</span>
+                    {reg.hora_salida ? (
+                      <span className="currency-cell">{formatHorasTexto(reg.horas_normales)}</span>
                     ) : (
                       '-'
                     )}
                   </td>
                   <td>
-                    {reg.horas_extra ? (
-                      <span className="currency-cell">{Number(reg.horas_extra).toFixed(1)}h</span>
+                    {reg.hora_salida ? (
+                      <span className="currency-cell">{formatHorasTexto(reg.horas_extra)}</span>
                     ) : (
                       '-'
                     )}

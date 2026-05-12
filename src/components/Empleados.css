@@ -284,3 +284,56 @@ select.modern-input option {
   font-family: 'Inter', monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* RESPONSIVE DESIGN FOR MOBILE */
+@media (max-width: 768px) {
+  .empleados-dashboard {
+    margin: 20px auto;
+    padding: 0 10px;
+  }
+
+  .glass-card {
+    padding: 20px 15px;
+  }
+
+  .dashboard-header {
+    font-size: 1.6rem;
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    flex-wrap: wrap;
+  }
+
+  .modern-table th, .modern-table td {
+    padding: 10px 8px;
+    font-size: 0.85rem;
+  }
+
+  .btn {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .action-btn {
+    padding: 8px 10px;
+    margin-right: 5px;
+    margin-bottom: 5px;
+  }
+
+  nav {
+    flex-direction: column !important;
+    gap: 15px;
+    padding: 15px 20px !important;
+    text-align: center;
+  }
+
+  nav > div {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
