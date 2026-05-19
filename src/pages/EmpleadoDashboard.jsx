@@ -8,10 +8,7 @@ export default function EmpleadoDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('dashboard');
   
-  const [registroActivo, setRegistroActivo] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [confirmarAccion, setConfirmarAccion] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [estadisticas, setEstadisticas] = useState({ horasNormales: 0, horasExtra: 0, ganadoMes: 0 });
@@ -19,7 +16,6 @@ export default function EmpleadoDashboard() {
 
   useEffect(() => {
     if (empleadoData) {
-      checkRegistroActivo();
       fetchEstadisticas();
       fetchHistorial();
     }
@@ -35,29 +31,8 @@ export default function EmpleadoDashboard() {
     }
   }, [success, error]);
 
-  const checkRegistroActivo = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('registros_tiempo')
-        .select('*')
-        .eq('empleado_id', empleadoData.id)
-        .is('hora_salida', null)
-        .order('hora_entrada', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (error && error.code !== 'PGRST116') throw error;
-      setRegistroActivo(data || null);
-    } catch (err) {
-      console.error(err);
-      setError('No se pudo verificar el estado actual.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchEstadisticas = async () => {
+    setLoading(true);
     try {
       const today = new Date();
       const day = today.getDay();
@@ -87,6 +62,8 @@ export default function EmpleadoDashboard() {
       setEstadisticas({ horasNormales, horasExtra, ganadoMes });
     } catch (err) {
       console.error('Error fetching stats:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -102,76 +79,6 @@ export default function EmpleadoDashboard() {
       setHistorial(data);
     } catch (err) {
       console.error('Error fetching history:', err);
-    }
-  };
-
-  const handleMarcarEntrada = async () => {
-    setConfirmarAccion(null);
-    setActionLoading(true);
-    setError(null);
-    try {
-      const { data, error } = await supabase
-        .from('registros_tiempo')
-        .insert([{ empleado_id: empleadoData.id, hora_entrada: new Date().toISOString() }])
-        .select()
-        .single();
-
-      if (error) throw error;
-      
-      setRegistroActivo(data);
-      setSuccess('Entrada marcada exitosamente.');
-      fetchHistorial();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleMarcarSalida = async () => {
-    setConfirmarAccion(null);
-    setActionLoading(true);
-    setError(null);
-    try {
-      const entradaTime = new Date(registroActivo.hora_entrada);
-      const salidaTime = new Date();
-      const diffHoras = (salidaTime.getTime() - entradaTime.getTime()) / (1000 * 60 * 60);
-      
-      let horasNormales = 0;
-      let horasExtra = 0;
-
-      // Regla general para todos los días: > 9 horas se considera hora extra
-      if (diffHoras > 9) {
-        horasNormales = 9;
-        horasExtra = diffHoras - 9;
-      } else {
-        horasNormales = diffHoras;
-      }
-
-      const totalGanado = 
-        (horasNormales * (empleadoData.tarifa_hora_normal || 0)) + 
-        (horasExtra * (empleadoData.tarifa_hora_extra || 0));
-
-      const { error } = await supabase
-        .from('registros_tiempo')
-        .update({ 
-          hora_salida: salidaTime.toISOString(),
-          horas_normales: horasNormales.toFixed(2),
-          horas_extra: horasExtra.toFixed(2),
-          total_ganado: totalGanado.toFixed(2)
-        })
-        .eq('id', registroActivo.id);
-
-      if (error) throw error;
-      
-      setRegistroActivo(null);
-      setSuccess(`Salida marcada. Horas registradas: ${horasNormales.toFixed(1)}h normales y ${horasExtra.toFixed(1)}h extras.`);
-      fetchEstadisticas();
-      fetchHistorial();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActionLoading(false);
     }
   };
 
@@ -263,126 +170,38 @@ export default function EmpleadoDashboard() {
                 Controla tus horas y ganancias de esta semana.
               </p>
 
-
-
-              {/* Resumen de la Semana */}
-              <div style={{ 
-                display: 'flex', 
-                justifyContent: 'center', 
-                gap: '20px', 
-                marginBottom: '40px',
-                flexWrap: 'wrap' 
-              }}>
-                <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '150px' }}>
-                  <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>H. Normales</h3>
-                  <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>{formatHorasTexto(estadisticas.horasNormales).replace('h', '')} <span style={{fontSize: '1rem', color: 'var(--primary)'}}>hrs</span></p>
-                </div>
-                <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '150px' }}>
-                  <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>H. Extras</h3>
-                  <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>{formatHorasTexto(estadisticas.horasExtra).replace('h', '')} <span style={{fontSize: '1rem', color: 'var(--primary)'}}>hrs</span></p>
-                </div>
-                <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '200px' }}>
-                  <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>Total Acumulado</h3>
-                  <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#10b981' }}>{formatCOP(estadisticas.ganadoMes)}</p>
-                </div>
-              </div>
-
               {loading ? (
-                <div className="loading-state">Cargando estado...</div>
+                <div className="loading-state">Cargando tu resumen...</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
-                  {registroActivo ? (
-                    <>
-                      <div style={{ 
-                        background: 'rgba(16, 185, 129, 0.1)', 
-                        color: '#34d399', 
-                        padding: '10px 20px', 
-                        borderRadius: '30px',
-                        fontWeight: '600',
-                        marginBottom: '10px'
-                      }}>
-                        ● Turno Activo (Entrada: {new Date(registroActivo.hora_entrada).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
-                      </div>
+                <>
+                  {/* Resumen de la Semana */}
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    gap: '20px', 
+                    marginBottom: '40px',
+                    flexWrap: 'wrap' 
+                  }}>
+                    <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '150px' }}>
+                      <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>H. Normales</h3>
+                      <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>{formatHorasTexto(estadisticas.horasNormales).replace('h', '')} <span style={{fontSize: '1rem', color: 'var(--primary)'}}>hrs</span></p>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '150px' }}>
+                      <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>H. Extras</h3>
+                      <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>{formatHorasTexto(estadisticas.horasExtra).replace('h', '')} <span style={{fontSize: '1rem', color: 'var(--primary)'}}>hrs</span></p>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', minWidth: '200px' }}>
+                      <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>Total Acumulado</h3>
+                      <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#10b981' }}>{formatCOP(estadisticas.ganadoMes)}</p>
+                    </div>
+                  </div>
 
-                      {confirmarAccion === 'salida' ? (
-                        <div style={{ background: 'rgba(239, 68, 68, 0.1)', padding: '25px', borderRadius: '16px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-                          <p style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '20px', fontWeight: 'bold' }}>
-                            ¿Seguro que deseas FINALIZAR tu turno?
-                          </p>
-                          <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-                            <button onClick={handleMarcarSalida} className="btn" style={{ background: '#ef4444', color: '#fff', padding: '12px 25px', borderRadius: '10px' }}>
-                              Sí, finalizar
-                            </button>
-                            <button onClick={() => setConfirmarAccion(null)} className="btn" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '12px 25px', borderRadius: '10px' }}>
-                              Cancelar
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button 
-                          onClick={() => setConfirmarAccion('salida')}
-                          disabled={actionLoading}
-                          className="btn"
-                          style={{ 
-                            background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-                            color: 'white',
-                            fontSize: '1.2rem',
-                            padding: '20px 40px',
-                            borderRadius: '16px',
-                            boxShadow: '0 8px 25px rgba(239, 68, 68, 0.4)'
-                          }}
-                        >
-                          {actionLoading ? 'Registrando...' : 'Marcar Salida'}
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div style={{ 
-                        background: 'rgba(255, 255, 255, 0.05)', 
-                        color: 'var(--text-muted)', 
-                        padding: '10px 20px', 
-                        borderRadius: '30px',
-                        fontWeight: '500',
-                        marginBottom: '10px'
-                      }}>
-                        ○ Fuera de turno
-                      </div>
-
-                      {confirmarAccion === 'entrada' ? (
-                        <div style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '25px', borderRadius: '16px', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                          <p style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '20px', fontWeight: 'bold' }}>
-                            ¿Seguro que deseas INICIAR tu turno ahora?
-                          </p>
-                          <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-                            <button onClick={handleMarcarEntrada} className="btn" style={{ background: '#10b981', color: '#fff', padding: '12px 25px', borderRadius: '10px' }}>
-                              Sí, iniciar turno
-                            </button>
-                            <button onClick={() => setConfirmarAccion(null)} className="btn" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '12px 25px', borderRadius: '10px' }}>
-                              Cancelar
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button 
-                          onClick={() => setConfirmarAccion('entrada')}
-                          disabled={actionLoading}
-                          className="btn"
-                          style={{ 
-                            background: 'linear-gradient(135deg, #10b981, #059669)',
-                            color: 'white',
-                            fontSize: '1.2rem',
-                            padding: '20px 40px',
-                            borderRadius: '16px',
-                            boxShadow: '0 8px 25px rgba(16, 185, 129, 0.4)'
-                          }}
-                        >
-                          {actionLoading ? 'Registrando...' : 'Marcar Entrada'}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                  <div style={{ background: 'rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
+                    <p style={{ color: 'var(--text-muted)' }}>
+                      Las entradas y salidas se registran únicamente a través del <strong>Kiosco del Administrador</strong>. Si necesitas ver tus turnos activos, consulta la pestaña de "Historial de Turnos".
+                    </p>
+                  </div>
+                </>
               )}
 
               {error && (
@@ -449,7 +268,7 @@ export default function EmpleadoDashboard() {
           <div className="empleados-dashboard" style={{ marginTop: '0' }}>
             <div className="glass-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
               <h2 className="card-title" style={{ justifyContent: 'center', marginBottom: '30px' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', marginRight: '8px' }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 Datos Personales y Tarifas
               </h2>
               
@@ -460,8 +279,8 @@ export default function EmpleadoDashboard() {
                 </div>
 
                 <div style={{ background: 'rgba(255,255,255,0.02)', padding: '20px', borderRadius: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', textTransform: 'uppercase' }}>Correo de Acceso</span>
-                  <div style={{ fontSize: '1.1rem', color: '#fff', marginTop: '5px' }}>{empleadoData?.correo}</div>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', textTransform: 'uppercase' }}>Número de Documento</span>
+                  <div style={{ fontSize: '1.1rem', color: '#fff', marginTop: '5px' }}>{empleadoData?.documento}</div>
                 </div>
 
                 <div style={{ background: 'rgba(255,255,255,0.02)', padding: '20px', borderRadius: '12px' }}>

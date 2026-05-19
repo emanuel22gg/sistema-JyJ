@@ -21,16 +21,16 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = async (correo, contrasena) => {
+  const login = async (documento, contrasena) => {
     const { data, error } = await supabase
       .from('empleados')
       .select('*')
-      .eq('correo', correo)
+      .eq('documento', documento)
       .eq('contrasena', contrasena)
       .single();
 
     if (error || !data) {
-      throw new Error('Correo o contraseña incorrectos');
+      throw new Error('Documento o contraseña incorrectos');
     }
 
     // Guardar sesión local

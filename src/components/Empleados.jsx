@@ -25,7 +25,7 @@ const parseMiles = (formatted) =>
 
 const initialForm = {
   nombre: '',
-  correo: '',
+  documento: '',
   contrasena: '',
   metodo_pago: '',
   rol: 'empleado',
@@ -101,8 +101,8 @@ export default function Empleados() {
     setError(null);
     setSuccess(null);
 
-    if (!form.nombre.trim() || !form.correo.trim() || !form.contrasena.trim()) {
-      setError('El nombre, correo y contraseña son obligatorios.');
+    if (!form.nombre.trim() || !form.documento.trim() || !form.contrasena.trim()) {
+      setError('El nombre, documento y contraseña son obligatorios.');
       return;
     }
 
@@ -114,7 +114,7 @@ export default function Empleados() {
         .from('empleados')
         .update({
           nombre: form.nombre.trim(),
-          correo: form.correo.trim(),
+          documento: form.documento.trim(),
           contrasena: form.contrasena.trim(),
           metodo_pago: form.metodo_pago.trim(),
           rol: form.rol,
@@ -136,7 +136,7 @@ export default function Empleados() {
       const { error: insertError } = await supabase.from('empleados').insert([
         {
           nombre: form.nombre.trim(),
-          correo: form.correo.trim(),
+          documento: form.documento.trim(),
           contrasena: form.contrasena.trim(),
           metodo_pago: form.metodo_pago.trim(),
           rol: form.rol,
@@ -163,7 +163,7 @@ export default function Empleados() {
     setEditingId(emp.id);
     setForm({
       nombre: emp.nombre,
-      correo: emp.correo || '',
+      documento: emp.documento || '',
       contrasena: emp.contrasena || '',
       metodo_pago: emp.metodo_pago || '',
       rol: emp.rol,
@@ -231,13 +231,13 @@ export default function Empleados() {
             </div>
 
             <div className="input-group">
-              <label>Correo de Acceso</label>
+              <label>Número de Documento</label>
               <input
                 className="modern-input"
-                type="email"
-                name="correo"
-                placeholder="empleado@jyj.com"
-                value={form.correo}
+                type="number"
+                name="documento"
+                placeholder="Ej. 123456789"
+                value={form.documento}
                 onChange={handleChange}
               />
             </div>
@@ -362,7 +362,7 @@ export default function Empleados() {
               <thead>
                 <tr>
                   <th>Nombre</th>
-                  <th>Correo</th>
+                  <th>Documento</th>
                   <th>Datos de Pago</th>
                   <th>Tarifa Normal</th>
                   <th>Tarifa Extra</th>
@@ -376,7 +376,7 @@ export default function Empleados() {
                     className={editingId === emp.id ? 'row-editing' : ''}
                   >
                     <td style={{ fontWeight: 500 }}>{emp.nombre}</td>
-                    <td>{emp.correo}</td>
+                    <td>{emp.documento}</td>
                     <td style={{ color: 'var(--text-muted)' }}>{emp.metodo_pago || '-'}</td>
                     <td className="currency-cell">{formatCOP(emp.tarifa_hora_normal)}</td>
                     <td className="currency-cell" style={{ color: '#3b82f6' }}>{formatCOP(emp.tarifa_hora_extra)}</td>

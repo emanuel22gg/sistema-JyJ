@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const [correo, setCorreo] = useState('');
+  const [documento, setDocumento] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -24,7 +24,7 @@ export default function Login() {
     setError(null);
 
     try {
-      await login(correo, contrasena);
+      await login(documento, contrasena);
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -41,13 +41,13 @@ export default function Login() {
 
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div className="input-group">
-            <label>Correo Electrónico</label>
+            <label>Número de Documento</label>
             <input
               className="modern-input"
-              type="email"
-              placeholder="tu@correo.com"
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
+              type="number"
+              placeholder="Ej. 123456789"
+              value={documento}
+              onChange={(e) => setDocumento(e.target.value)}
               required
             />
           </div>
